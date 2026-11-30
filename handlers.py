@@ -3,25 +3,25 @@ import logging
 import time
 
 import aiohttp
-from aiogram import Router, F, Bot
+from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
-    Message,
     CallbackQuery,
-    InlineKeyboardMarkup,
     InlineKeyboardButton,
-    WebAppInfo,
+    InlineKeyboardMarkup,
     LabeledPrice,
+    Message,
     PreCheckoutQuery,
+    WebAppInfo,
 )
 
 import db
 import knowledge_base
 import llm
-from i18n import t, weather_desc, lang_from_telegram
-from config import ADMIN_ID, AI_ENABLED, AI_COOLDOWN_SECONDS, WEBAPP_URL, STARS_PRICE
+from config import ADMIN_ID, AI_COOLDOWN_SECONDS, AI_ENABLED, STARS_PRICE, WEBAPP_URL
+from i18n import lang_from_telegram, t, weather_desc
 
 router = Router()
 log = logging.getLogger("bot.handlers")

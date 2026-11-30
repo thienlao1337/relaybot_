@@ -1,0 +1,10 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+# Translation strings and the embedded Mini App HTML read better unwrapped.
+"i18n.py" = ["E501"]
+"webapp_page.py" = ["E501"]

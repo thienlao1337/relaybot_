@@ -9,7 +9,7 @@ from aiogram.types import (
     InputTextMessageContent,
 )
 
-from handlers import _geocode_city, _fetch_weather, _uah_rate
+from handlers import _fetch_weather, _geocode_city, _uah_rate
 from i18n import weather_desc
 
 router = Router()

@@ -11,11 +11,11 @@ import aiohttp
 from aiohttp import web
 
 import db
+from config import ADMIN_ID
+from handlers import LANG_TO_GEOCODE, _fetch_weather, _geocode_city, _uah_rate
+from i18n import weather_desc
 from security import validate_init_data
 from webapp_page import get_webapp_html
-from handlers import _geocode_city, _fetch_weather, _uah_rate, LANG_TO_GEOCODE
-from i18n import weather_desc
-from config import ADMIN_ID
 
 log = logging.getLogger("bot.api")
 

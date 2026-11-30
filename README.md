@@ -1,9 +1,16 @@
 # Relay Assistant Bot
 
+[![CI](https://github.com/thienlao1337/relaybot_/actions/workflows/ci.yml/badge.svg)](https://github.com/thienlao1337/relaybot_/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB) ![aiogram 3](https://img.shields.io/badge/aiogram-3-2CA5E0)
+
 A Telegram bot built with aiogram 3: a task manager, weather and exchange rates from open APIs,
 an LLM-powered assistant that answers from a knowledge base (RAG), background exchange-rate alerts,
 a built-in web interface (Telegram Mini App) with an admin panel, payments via Telegram Stars,
 and inline mode (`@bot query` in any chat).
+
+![The Telegram Mini App: tasks, weather, exchange rates and the owner-only admin panel](docs/mini-app.png)
+
+<sub>Screenshots of the real Mini App served by `api.py`, with the weather and exchange-rate APIs replaced by fixed sample values.</sub>
 
 ## Features
 
@@ -114,6 +121,26 @@ or task queue is needed — see `main.py`.
 On Render's free plan this means the service won't fall asleep on its own (usually a plus for a bot,
 but it uses up free-plan hours faster). Turn it off with `PRICE_WATCH_ENABLED=false`.
 
+## Tests
+
+```
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+98 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
+
+| File | What it pins down |
+|---|---|
+| `tests/test_security.py` | Mini App `initData` signatures are verified exactly as Telegram specifies: tampered fields, another bot's token, stale data and malformed JSON are all rejected |
+| `tests/test_db.py` | tasks, alerts and admin stats against a real SQLite database; one user can't complete or delete another user's task |
+| `tests/test_watch_service.py` | rate alerts fire once at the threshold, deactivate, survive a user who blocked the bot, and don't call the rate API when nobody is watching |
+| `tests/test_knowledge_base.py` | RAG retrieval returns the right FAQ entry and returns nothing for unrelated questions (so the model isn't handed irrelevant context) |
+| `tests/test_i18n.py` | every interface string exists in all three languages with the same `{placeholders}` |
+| `tests/test_config_and_llm.py` | `DATABASE_URL` normalisation for asyncpg, webhook URL clean-up, fail-fast without a token, AI provider order |
+
+No test talks to Telegram or an external API: the bot, the rate API and the LLM providers are faked.
+
 ## Deployment
 
 The project is ready to deploy to [Render](https://render.com) as a Docker Web Service — the
@@ -145,6 +172,7 @@ security.py          — Telegram WebApp initData validation
 webapp_page.py       — HTML/JS of the Telegram Mini App, including the admin tab
 api.py               — REST endpoints for the Mini App, including /api/admin/*
 main.py              — entry point: polling or webhook (selected by RUN_MODE)
+tests/               — pytest suite (see "Tests")
 Dockerfile           — image for deployment
 render.yaml          — Render service configuration
 ```

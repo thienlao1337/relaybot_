@@ -6,10 +6,10 @@ set (it has a genuinely free tier), then Anthropic, then OpenAI.
 import aiohttp
 
 from config import (
-    GEMINI_API_KEY,
-    GEMINI_MODEL,
     ANTHROPIC_API_KEY,
     ANTHROPIC_MODEL,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
     OPENAI_API_KEY,
     OPENAI_MODEL,
 )

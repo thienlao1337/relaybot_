@@ -12,12 +12,12 @@ import api
 import db
 from config import (
     BOT_TOKEN,
-    RUN_MODE,
-    WEBHOOK_URL,
-    WEBHOOK_PATH,
-    WEBAPP_PATH,
     PORT,
     PRICE_WATCH_ENABLED,
+    RUN_MODE,
+    WEBAPP_PATH,
+    WEBHOOK_PATH,
+    WEBHOOK_URL,
 )
 from handlers import router
 from inline_handlers import router as inline_router
