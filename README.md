@@ -12,6 +12,8 @@ and inline mode (`@bot query` in any chat).
 
 <sub>Screenshots of the real Mini App served by `api.py`, with the weather and exchange-rate APIs replaced by fixed sample values.</sub>
 
+> **How this was built:** developed with Claude Code as a coding agent; the architecture, the review of every change and the tests are my responsibility.
+
 ## Features
 
 - 📝 Tasks that persist between sessions
