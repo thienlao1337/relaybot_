@@ -91,7 +91,7 @@ changes needed:
 | Provider | Variable | Default in code at the time of writing |
 |---|---|---|
 | Gemini | `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
-| Anthropic | `ANTHROPIC_MODEL` | `claude-haiku-4-5-20251001` |
+| Anthropic | `ANTHROPIC_MODEL` | `claude-haiku-5-5` |
 | OpenAI | `OPENAI_MODEL` | `gpt-5.6-luna` |
 
 Take the value from the error message (providers usually suggest the current id) or from the
