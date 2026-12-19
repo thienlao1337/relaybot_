@@ -20,3 +20,7 @@ jobs:
       - run: pytest -q
       - name: Docker image builds
         run: docker build -t relaybot .
+      - name: Container runs as non-root and can write its SQLite file
+        run: |
+          test "$(docker run --rm relaybot id -u)" != "0"
+          docker run --rm relaybot python -c "import sqlite3; sqlite3.connect('/app/bot.db').execute('create table t (x)')"
