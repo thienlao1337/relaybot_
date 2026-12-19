@@ -130,7 +130,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-135 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
+153 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
 
 | File | What it pins down |
 |---|---|

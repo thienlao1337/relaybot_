@@ -41,9 +41,11 @@ async def _weather_result(city: str) -> InlineQueryResultArticle | None:
     )
 
 
-async def _currency_result() -> InlineQueryResultArticle:
+async def _currency_result() -> InlineQueryResultArticle | None:
     async with aiohttp.ClientSession() as session:
         usd, eur = await asyncio.gather(_uah_rate(session, "USD"), _uah_rate(session, "EUR"))
+    if usd is None or eur is None:
+        return None
     text = f"💱 1 USD ≈ {usd:.2f} UAH\n💱 1 EUR ≈ {eur:.2f} UAH"
     return InlineQueryResultArticle(
         id="currency",
@@ -70,7 +72,8 @@ async def inline_query_handler(inline_query: InlineQuery):
                 )
             ]
         elif query.lower() in _CURRENCY_TRIGGERS:
-            results = [await _currency_result()]
+            result = await _currency_result()
+            results = [result] if result else []
         else:
             result = await _weather_result(query)
             results = [result] if result else []
@@ -78,4 +81,5 @@ async def inline_query_handler(inline_query: InlineQuery):
         log.exception("inline query failed")
         results = []
 
-    await inline_query.answer(results, cache_time=60, is_personal=False)
+    # Telegram caches the answer per query text; an empty one (outage, unknown city) must not stick.
+    await inline_query.answer(results, cache_time=60 if results else 0, is_personal=False)
