@@ -34,8 +34,10 @@ def validate_init_data(init_data: str) -> dict | None:
     if not hmac.compare_digest(computed_hash, received_hash):
         return None
 
-    auth_date = pairs.get("auth_date")
-    if auth_date and (time.time() - int(auth_date)) > MAX_AGE_SECONDS:
+    # Telegram always signs auth_date. Without it the data would never expire, so a
+    # leaked initData string could be replayed forever.
+    auth_date = pairs.get("auth_date", "")
+    if not auth_date.isdigit() or (time.time() - int(auth_date)) > MAX_AGE_SECONDS:
         return None
 
     if "user" in pairs:

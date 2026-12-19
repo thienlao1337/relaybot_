@@ -60,3 +60,10 @@ def test_missing_hash_and_empty_input_are_rejected():
 
 def test_malformed_user_json_is_rejected_even_when_signed():
     assert validate_init_data(sign(fields(user="{not json"))) is None
+
+
+def test_init_data_without_auth_date_is_rejected():
+    """Unsigned freshness would let a leaked initData string be replayed forever."""
+    no_date = fields()
+    del no_date["auth_date"]
+    assert validate_init_data(sign(no_date)) is None

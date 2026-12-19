@@ -37,6 +37,15 @@ def _require_admin(request: web.Request):
     return user_id
 
 
+async def _json_object(request: web.Request) -> dict | None:
+    """The request body if it is a JSON object, otherwise None (malformed JSON, a list, a string...)."""
+    try:
+        body = await request.json()
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    return body if isinstance(body, dict) else None
+
+
 async def webapp_page(request: web.Request):
     return web.Response(text=get_webapp_html(), content_type="text/html")
 
@@ -67,11 +76,10 @@ async def add_task(request: web.Request):
     user_id = _auth(request)
     if user_id is None:
         return web.json_response({"error": "unauthorized"}, status=401)
-    try:
-        body = await request.json()
-    except json.JSONDecodeError:
+    body = await _json_object(request)
+    if body is None:
         return web.json_response({"error": "invalid body"}, status=400)
-    text = (body.get("text") or "").strip()[:200]
+    text = str(body.get("text") or "").strip()[:200]
     if not text:
         return web.json_response({"error": "text required"}, status=400)
     await db.ensure_user(user_id)
@@ -152,11 +160,10 @@ async def admin_stats(request: web.Request):
 async def admin_broadcast(request: web.Request):
     if _require_admin(request) is None:
         return web.json_response({"error": "forbidden"}, status=403)
-    try:
-        body = await request.json()
-    except json.JSONDecodeError:
+    body = await _json_object(request)
+    if body is None:
         return web.json_response({"error": "invalid body"}, status=400)
-    text = (body.get("text") or "").strip()[:4000]
+    text = str(body.get("text") or "").strip()[:4000]
     if not text:
         return web.json_response({"error": "text required"}, status=400)
 
@@ -181,8 +188,9 @@ def register(app: web.Application, webapp_path: str):
     app.router.add_get("/api/me", me)
     app.router.add_get("/api/tasks", list_tasks)
     app.router.add_post("/api/tasks", add_task)
-    app.router.add_post("/api/tasks/{task_id}/toggle", toggle_task)
-    app.router.add_delete("/api/tasks/{task_id}", delete_task)
+    # Only numeric ids reach the handlers; anything else is a plain 404.
+    app.router.add_post(r"/api/tasks/{task_id:\d+}/toggle", toggle_task)
+    app.router.add_delete(r"/api/tasks/{task_id:\d+}", delete_task)
     app.router.add_get("/api/weather", get_weather)
     app.router.add_get("/api/currency", get_currency)
     app.router.add_get("/api/admin/stats", admin_stats)

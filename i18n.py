@@ -74,6 +74,11 @@ TEXT = {
         "en": "Couldn't find that city 🤔 Try again.",
         "ru": "Не нашёл такой город 🤔 Попробуйте ещё раз.",
     },
+    "weather_error": {
+        "ua": "Сервіс погоди зараз недоступний. Спробуйте трохи пізніше.",
+        "en": "The weather service is unavailable right now. Please try again later.",
+        "ru": "Сервис погоды сейчас недоступен. Попробуйте чуть позже.",
+    },
     "weather_result": {
         "ua": "📍 {city}\n🌡 {temp}°C, вітер {wind} км/год\n{desc}",
         "en": "📍 {city}\n🌡 {temp}°C, wind {wind} km/h\n{desc}",
@@ -186,9 +191,9 @@ TEXT = {
         "ru": "Напишите число-порог (например 42.5):",
     },
     "watch_invalid_number": {
-        "ua": "Це не схоже на число. Спробуйте ще раз, наприклад 42.5:",
-        "en": "That doesn't look like a number. Try again, e.g. 42.5:",
-        "ru": "Это не похоже на число. Попробуйте ещё раз, например 42.5:",
+        "ua": "Потрібне додатне число, наприклад 42.5. Спробуйте ще раз:",
+        "en": "Please enter a positive number, e.g. 42.5. Try again:",
+        "ru": "Нужно положительное число, например 42.5. Попробуйте ещё раз:",
     },
     "watch_created": {
         "ua": "Готово ✅ Повідомлю, коли {currency}/UAH буде {direction} {threshold}.",

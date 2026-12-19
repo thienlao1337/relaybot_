@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import math
 import time
 
 import aiohttp
@@ -27,6 +28,30 @@ router = Router()
 log = logging.getLogger("bot.handlers")
 
 _ai_last_call: dict[int, float] = {}  # user_id -> unix timestamp of last AI request
+
+# Callback data comes from the user's client, which can send anything: only accept
+# values the bot's own buttons produce.
+LANGS = ("ua", "en", "ru")
+WATCH_CURRENCIES = ("USD", "EUR")
+WATCH_DIRECTIONS = ("above", "below")
+MAX_THRESHOLD = 1_000_000
+
+
+def _callback_id(data: str) -> int | None:
+    """The numeric id at the end of callback data like "task:done:42"."""
+    tail = data.rsplit(":", 1)[-1]
+    return int(tail) if tail.isdigit() else None
+
+
+def parse_threshold(raw: str) -> float | None:
+    """A positive, finite rate. float() alone accepts "nan" and "inf", which never trigger."""
+    try:
+        value = float(raw.strip().replace(",", "."))
+    except ValueError:
+        return None
+    if not math.isfinite(value) or not 0 < value <= MAX_THRESHOLD:
+        return None
+    return value
 
 
 # ---------- FSM states ----------
@@ -212,7 +237,10 @@ async def task_text_received(message: Message, state: FSMContext):
 @router.callback_query(F.data.startswith("task:done:"))
 async def cb_task_done(call: CallbackQuery):
     lang = await db.get_lang(call.from_user.id)
-    task_id = int(call.data.split(":")[2])
+    task_id = _callback_id(call.data)
+    if task_id is None:
+        await call.answer()
+        return
     await db.complete_task(call.from_user.id, task_id)
     tasks = await db.list_tasks(call.from_user.id)
     text = t("tasks_empty", lang) if not tasks else t("tasks_title", lang)
@@ -223,7 +251,10 @@ async def cb_task_done(call: CallbackQuery):
 @router.callback_query(F.data.startswith("task:del:"))
 async def cb_task_del(call: CallbackQuery):
     lang = await db.get_lang(call.from_user.id)
-    task_id = int(call.data.split(":")[2])
+    task_id = _callback_id(call.data)
+    if task_id is None:
+        await call.answer()
+        return
     await db.delete_task(call.from_user.id, task_id)
     tasks = await db.list_tasks(call.from_user.id)
     text = t("tasks_empty", lang) if not tasks else t("tasks_title", lang)
@@ -285,13 +316,21 @@ async def cmd_weather(message: Message, state: FSMContext):
 @router.message(WeatherForm.waiting_city, F.text & ~F.text.startswith("/"))
 async def weather_city_received(message: Message, state: FSMContext):
     lang = await db.get_lang(message.from_user.id)
-    city = message.text.strip()
-    async with aiohttp.ClientSession() as session:
-        place = await _geocode_city(session, city, preferred=LANG_TO_GEOCODE.get(lang, "en"))
-        if not place:
-            await message.answer(t("weather_not_found", lang))
-            return
-        current = await _fetch_weather(session, place["latitude"], place["longitude"])
+    city = message.text.strip()[:100]
+    try:
+        async with aiohttp.ClientSession() as session:
+            place = await _geocode_city(session, city, preferred=LANG_TO_GEOCODE.get(lang, "en"))
+            if not place:
+                # Stay in the state: the user can simply type another name.
+                await message.answer(t("weather_not_found", lang))
+                return
+            current = await _fetch_weather(session, place["latitude"], place["longitude"])
+    except Exception:
+        # Without this the user got no reply at all and stayed stuck waiting for a city.
+        log.exception("weather fetch failed")
+        await state.clear()
+        await message.answer(t("weather_error", lang), reply_markup=back_kb(lang))
+        return
     await state.clear()
     if not current:
         await message.answer(t("weather_not_found", lang))
@@ -387,6 +426,9 @@ async def cb_watch_add(call: CallbackQuery):
 async def cb_watch_currency(call: CallbackQuery):
     lang = await db.get_lang(call.from_user.id)
     currency = call.data.split(":")[2]
+    if currency not in WATCH_CURRENCIES:
+        await call.answer()
+        return
     await call.message.edit_text(
         t("watch_pick_direction", lang, currency=currency), reply_markup=watch_direction_kb(lang, currency)
     )
@@ -396,7 +438,11 @@ async def cb_watch_currency(call: CallbackQuery):
 @router.callback_query(F.data.startswith("watch:dir:"))
 async def cb_watch_direction(call: CallbackQuery, state: FSMContext):
     lang = await db.get_lang(call.from_user.id)
-    _, _, currency, direction = call.data.split(":")
+    parts = call.data.split(":")
+    currency, direction = (parts[2], parts[3]) if len(parts) == 4 else ("", "")
+    if currency not in WATCH_CURRENCIES or direction not in WATCH_DIRECTIONS:
+        await call.answer()
+        return
     await state.update_data(currency=currency, direction=direction)
     await state.set_state(WatchForm.waiting_threshold)
     await call.message.edit_text(t("watch_ask_threshold", lang), reply_markup=back_kb(lang))
@@ -406,10 +452,8 @@ async def cb_watch_direction(call: CallbackQuery, state: FSMContext):
 @router.message(WatchForm.waiting_threshold, F.text & ~F.text.startswith("/"))
 async def watch_threshold_received(message: Message, state: FSMContext):
     lang = await db.get_lang(message.from_user.id)
-    raw = message.text.strip().replace(",", ".")
-    try:
-        threshold = float(raw)
-    except ValueError:
+    threshold = parse_threshold(message.text)
+    if threshold is None:
         await message.answer(t("watch_invalid_number", lang))
         return
     data = await state.get_data()
@@ -426,7 +470,10 @@ async def watch_threshold_received(message: Message, state: FSMContext):
 @router.callback_query(F.data.startswith("watch:del:"))
 async def cb_watch_delete(call: CallbackQuery):
     lang = await db.get_lang(call.from_user.id)
-    watcher_id = int(call.data.split(":")[2])
+    watcher_id = _callback_id(call.data)
+    if watcher_id is None:
+        await call.answer()
+        return
     await db.delete_watcher(call.from_user.id, watcher_id)
     watchers = await db.list_user_watchers(call.from_user.id)
     text = t("watch_list_empty", lang) if not watchers else t("watch_list_title", lang)
@@ -451,6 +498,9 @@ async def cmd_lang(message: Message):
 @router.callback_query(F.data.startswith("lang:"))
 async def cb_lang_set(call: CallbackQuery):
     new_lang = call.data.split(":")[1]
+    if new_lang not in LANGS:
+        await call.answer()
+        return
     await db.set_lang(call.from_user.id, new_lang)
     await call.message.edit_text(t("lang_set", new_lang), reply_markup=main_menu_kb(new_lang))
     await call.answer()
