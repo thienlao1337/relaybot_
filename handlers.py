@@ -21,10 +21,12 @@ from aiogram.types import (
 import db
 import knowledge_base
 import llm
+from callback_guard import CallbackGuard
 from config import ADMIN_ID, AI_COOLDOWN_SECONDS, AI_ENABLED, STARS_PRICE, WEBAPP_URL
 from i18n import lang_from_telegram, t, weather_desc
 
 router = Router()
+router.callback_query.outer_middleware(CallbackGuard())
 log = logging.getLogger("bot.handlers")
 
 _ai_last_call: dict[int, float] = {}  # user_id -> unix timestamp of last AI request

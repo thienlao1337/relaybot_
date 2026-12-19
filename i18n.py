@@ -74,6 +74,11 @@ TEXT = {
         "en": "Couldn't find that city 🤔 Try again.",
         "ru": "Не нашёл такой город 🤔 Попробуйте ещё раз.",
     },
+    "menu_expired": {
+        "ua": "Це меню застаріло. Надішліть /start, щоб відкрити нове.",
+        "en": "This menu is too old. Send /start to open a fresh one.",
+        "ru": "Это меню устарело. Отправьте /start, чтобы открыть новое.",
+    },
     "weather_error": {
         "ua": "Сервіс погоди зараз недоступний. Спробуйте трохи пізніше.",
         "en": "The weather service is unavailable right now. Please try again later.",

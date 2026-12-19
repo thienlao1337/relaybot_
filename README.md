@@ -130,11 +130,11 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-130 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
+133 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
 
 | File | What it pins down |
 |---|---|
-| `tests/test_handlers.py` | whole conversations through the real aiogram Dispatcher with a recording Bot API session: tasks, rate alerts, language, weather and rates (APIs faked), Stars invoice; forged callback data and bad thresholds (`nan`, `inf`, negative) are refused, and a weather outage still gets an answer |
+| `tests/test_handlers.py` | whole conversations through the real aiogram Dispatcher with a recording Bot API session: tasks, rate alerts, language, weather and rates (APIs faked), Stars invoice; forged callback data and bad thresholds (`nan`, `inf`, negative) are refused, a weather outage still gets an answer, and buttons under old messages or pressed twice are answered instead of crashing |
 | `tests/test_api.py` | the Mini App HTTP API: unsigned requests get 401, task round trip, non-numeric ids and non-object JSON bodies are rejected cleanly, admin routes need the admin |
 | `tests/test_security.py` | Mini App `initData` signatures are verified exactly as Telegram specifies: tampered fields, another bot's token, stale or undated data and malformed JSON are all rejected |
 | `tests/test_db.py` | tasks, alerts and admin stats against a real SQLite database; one user can't complete or delete another user's task |

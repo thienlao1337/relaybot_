@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 import pytest
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendInvoice, SendMessage, TelegramMethod
-from aiogram.types import CallbackQuery, Chat, Message, Update, User
+from aiogram.types import CallbackQuery, Chat, InaccessibleMessage, Message, Update, User
 
 import db
 import handlers
@@ -264,3 +265,44 @@ async def test_stars_button_sends_an_invoice_in_telegram_stars(chat):
     [invoice] = [call for call in chat.session.calls if isinstance(call, SendInvoice)]
     assert invoice.currency == "XTR"
     assert invoice.provider_token == ""
+
+
+# --- button presses Telegram makes awkward ---
+
+
+class NotModifiedSession(RecordingSession):
+    """Telegram's answer when an edit would leave the message unchanged."""
+
+    async def make_request(self, bot: Bot, method: TelegramMethod, timeout: int | None = None):
+        if isinstance(method, EditMessageText):
+            self.calls.append(method)
+            raise TelegramBadRequest(method=method, message="Bad Request: message is not modified")
+        return await super().make_request(bot, method, timeout)
+
+
+async def test_button_under_an_inaccessible_message_gets_an_alert(chat):
+    await chat.say("/start")
+    query = CallbackQuery(
+        id="old",
+        from_user=chat.user,
+        chat_instance="test",
+        data="menu:help",
+        message=InaccessibleMessage(chat=Chat(id=chat.user.id, type="private"), message_id=1),
+    )
+    await chat.dp.feed_update(chat.bot, Update(update_id=999, callback_query=query))
+
+    answer = chat.session.calls[-1]
+    assert isinstance(answer, AnswerCallbackQuery)
+    assert answer.show_alert is True
+    assert "/start" in answer.text
+    assert not any(isinstance(call, EditMessageText) for call in chat.session.calls)
+
+
+async def test_pressing_the_same_button_twice_is_answered_quietly(chat):
+    await chat.say("/start")
+    chat.session = NotModifiedSession()
+    chat.bot = Bot("123456:TEST-TOKEN-not-a-real-one", session=chat.session)
+
+    await chat.press("menu:help")  # must not raise
+
+    assert isinstance(chat.session.calls[-1], AnswerCallbackQuery)
