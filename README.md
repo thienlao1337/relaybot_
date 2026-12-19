@@ -130,7 +130,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-129 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
+130 tests, run by GitHub Actions on every push together with `ruff` and a Docker build:
 
 | File | What it pins down |
 |---|---|
@@ -141,7 +141,7 @@ pytest -q
 | `tests/test_watch_service.py` | rate alerts fire once at the threshold, deactivate, survive a user who blocked the bot, and don't call the rate API when nobody is watching |
 | `tests/test_knowledge_base.py` | RAG retrieval returns the right FAQ entry and returns nothing for unrelated questions (so the model isn't handed irrelevant context) |
 | `tests/test_i18n.py` | every interface string exists in all three languages with the same `{placeholders}` |
-| `tests/test_config_and_llm.py` | `DATABASE_URL` normalisation for asyncpg, webhook URL clean-up, fail-fast without a token, AI provider order |
+| `tests/test_config_and_llm.py` | `DATABASE_URL` normalisation for asyncpg, webhook URL clean-up, empty variables falling back to defaults, fail-fast without a token, AI provider order |
 
 No test talks to Telegram or an external API: the bot, the rate API and the LLM providers are faked.
 

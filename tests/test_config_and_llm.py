@@ -55,6 +55,17 @@ def test_price_watch_can_be_switched_off(monkeypatch):
     assert reload_config(monkeypatch, PRICE_WATCH_ENABLED="TRUE").PRICE_WATCH_ENABLED is True
 
 
+def test_empty_variables_fall_back_to_defaults(monkeypatch):
+    cfg = reload_config(
+        monkeypatch, PORT="", GEMINI_MODEL=" ", AI_COOLDOWN_SECONDS="", STARS_PRICE="", RUN_MODE=""
+    )
+    assert cfg.PORT == 8080
+    assert cfg.GEMINI_MODEL
+    assert cfg.AI_COOLDOWN_SECONDS == 20
+    assert cfg.STARS_PRICE == 1
+    assert cfg.RUN_MODE == "polling"
+
+
 def test_missing_bot_token_fails_fast_with_a_clear_message(monkeypatch):
     with pytest.raises(RuntimeError, match="BotFather"):
         reload_config(monkeypatch, BOT_TOKEN="")

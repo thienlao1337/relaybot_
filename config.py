@@ -4,6 +4,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def _env(name: str, default: str) -> str:
+    """The variable's value, or the default when it is unset *or empty*.
+
+    Hosting dashboards make it easy to save a variable with an empty value; that
+    must not turn into an empty model name or a crash on int("").
+    """
+    return (os.getenv(name) or "").strip() or default
+
+
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 _raw_admin_id = (os.getenv("ADMIN_ID", "0") or "0").strip()
@@ -16,7 +26,7 @@ except ValueError:
     )
     ADMIN_ID = 0
 
-RUN_MODE = os.getenv("RUN_MODE", "polling")  # "polling" (local/demo) or "webhook" (Render)
+RUN_MODE = _env("RUN_MODE", "polling")  # "polling" (local/demo) or "webhook" (Render)
 
 # --- webhook-mode only settings ---
 # Cleaned up defensively: strips whitespace/accidental quotes, adds "https://" if the
@@ -28,9 +38,9 @@ if _raw_webhook_host and not _raw_webhook_host.startswith(("http://", "https://"
 WEBHOOK_HOST = _raw_webhook_host  # e.g. https://your-app.onrender.com
 WEBHOOK_PATH = "/webhook/" + BOT_TOKEN[-12:] if BOT_TOKEN else "/webhook"
 WEBHOOK_URL = f"{WEBHOOK_HOST}{WEBHOOK_PATH}" if WEBHOOK_HOST else ""
-PORT = int(os.getenv("PORT", "8080"))
+PORT = int(_env("PORT", "8080"))
 
-DB_PATH = os.getenv("DB_PATH", "bot.db")
+DB_PATH = _env("DB_PATH", "bot.db")
 
 # --- database (SQLite by default, PostgreSQL in production) ---
 # DATABASE_URL is optional. Unset -> SQLite file at DB_PATH (zero setup, fine for
@@ -56,17 +66,17 @@ WEBAPP_URL = f"{WEBHOOK_HOST}{WEBAPP_PATH}" if WEBHOOK_HOST else ""
 # --- AI assistant (optional - feature disables itself if no key is set) ---
 # Checked in this order: Gemini (has a genuinely free tier) -> Anthropic -> OpenAI.
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_MODEL = _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+ANTHROPIC_MODEL = _env("ANTHROPIC_MODEL", "claude-haiku-5-5")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.6-luna")
+OPENAI_MODEL = _env("OPENAI_MODEL", "gpt-5.6-luna")
 AI_ENABLED = bool(GEMINI_API_KEY or ANTHROPIC_API_KEY or OPENAI_API_KEY)
-AI_COOLDOWN_SECONDS = int(os.getenv("AI_COOLDOWN_SECONDS", "20"))
+AI_COOLDOWN_SECONDS = int(_env("AI_COOLDOWN_SECONDS", "20"))
 
 # --- Payments (Telegram Stars - no external provider needed) ---
 # Stars payments use currency "XTR" and an empty provider_token by design.
-STARS_PRICE = int(os.getenv("STARS_PRICE", "1"))  # amount in Telegram Stars
+STARS_PRICE = int(_env("STARS_PRICE", "1"))  # amount in Telegram Stars
 
 # --- price watcher (background job demo) ---
 # Polls open.er-api.com every few minutes to fire user-set currency alerts.
