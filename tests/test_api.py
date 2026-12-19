@@ -50,6 +50,30 @@ async def test_non_numeric_task_id_is_a_404_not_a_crash():
         await c.close()
 
 
+async def test_out_of_range_task_id_is_a_404_not_a_crash():
+    """SQLite integers are 64-bit; a longer id used to overflow the driver with a 500."""
+    c = await client()
+    try:
+        assert (await c.post("/api/tasks/99999999999999999999999/toggle", headers=AUTH)).status == 404
+        assert (await c.delete("/api/tasks/99999999999999999999999", headers=AUTH)).status == 404
+        assert (await c.post("/api/tasks/999999999999999999/toggle", headers=AUTH)).status == 200
+    finally:
+        await c.close()
+
+
+async def test_task_text_must_be_a_storable_string():
+    c = await client()
+    try:
+        for body in ('{"text": 12345}', '{"text": {"a": 1}}', '{"text": "\\ud83d"}'):
+            response = await c.post(
+                "/api/tasks", data=body, headers={**AUTH, "Content-Type": "application/json"}
+            )
+            assert response.status == 400, body
+        assert await db.list_tasks(42, include_done=True) == []
+    finally:
+        await c.close()
+
+
 async def test_body_must_be_a_json_object():
     c = await client()
     try:

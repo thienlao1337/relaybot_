@@ -41,9 +41,18 @@ async def _json_object(request: web.Request) -> dict | None:
     """The request body if it is a JSON object, otherwise None (malformed JSON, a list, a string...)."""
     try:
         body = await request.json()
-    except (json.JSONDecodeError, UnicodeDecodeError):
+        # Valid JSON may still hold lone surrogates ("\ud83d") that SQLite can't store.
+        json.dumps(body, ensure_ascii=False).encode("utf-8")
+    except (json.JSONDecodeError, UnicodeError):
         return None
     return body if isinstance(body, dict) else None
+
+
+def _text_field(body: dict, limit: int) -> str:
+    """body["text"] trimmed and cut to `limit`; "" when missing or not a string (a number or object
+    would otherwise be stored as its Python repr)."""
+    text = body.get("text")
+    return text.strip()[:limit] if isinstance(text, str) else ""
 
 
 async def webapp_page(request: web.Request):
@@ -79,7 +88,7 @@ async def add_task(request: web.Request):
     body = await _json_object(request)
     if body is None:
         return web.json_response({"error": "invalid body"}, status=400)
-    text = str(body.get("text") or "").strip()[:200]
+    text = _text_field(body, 200)
     if not text:
         return web.json_response({"error": "text required"}, status=400)
     await db.ensure_user(user_id)
@@ -163,7 +172,7 @@ async def admin_broadcast(request: web.Request):
     body = await _json_object(request)
     if body is None:
         return web.json_response({"error": "invalid body"}, status=400)
-    text = str(body.get("text") or "").strip()[:4000]
+    text = _text_field(body, 4000)
     if not text:
         return web.json_response({"error": "text required"}, status=400)
 
@@ -189,8 +198,9 @@ def register(app: web.Application, webapp_path: str):
     app.router.add_get("/api/tasks", list_tasks)
     app.router.add_post("/api/tasks", add_task)
     # Only numeric ids reach the handlers; anything else is a plain 404.
-    app.router.add_post(r"/api/tasks/{task_id:\d+}/toggle", toggle_task)
-    app.router.add_delete(r"/api/tasks/{task_id:\d+}", delete_task)
+    # 18 digits always fit SQLite's 64-bit INTEGER; longer ids can't exist and would overflow the driver.
+    app.router.add_post(r"/api/tasks/{task_id:\d{1,18}}/toggle", toggle_task)
+    app.router.add_delete(r"/api/tasks/{task_id:\d{1,18}}", delete_task)
     app.router.add_get("/api/weather", get_weather)
     app.router.add_get("/api/currency", get_currency)
     app.router.add_get("/api/admin/stats", admin_stats)
