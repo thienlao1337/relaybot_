@@ -44,9 +44,14 @@ async def run_polling():
     bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = build_dispatcher()
     await _on_startup_polling(bot)
-    if PRICE_WATCH_ENABLED:
-        asyncio.create_task(run_watch_loop(bot))
-    await dp.start_polling(bot)
+    # Keep a reference: the event loop holds tasks only weakly, so an unreferenced
+    # task can be garbage-collected while it is still running.
+    watch_task = asyncio.create_task(run_watch_loop(bot)) if PRICE_WATCH_ENABLED else None
+    try:
+        await dp.start_polling(bot)
+    finally:
+        if watch_task:
+            watch_task.cancel()
 
 
 def run_webhook():
